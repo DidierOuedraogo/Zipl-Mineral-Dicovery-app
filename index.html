@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analyse Loi de Zipf - Gisements d'Or avec Prédictions</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.95;
+        }
+
+        .authors {
+            background: rgba(255,255,255,0.1);
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 10px;
+            font-size: 0.95em;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section {
+            margin-bottom: 30px;
+            padding: 25px;
+            background: #f8f9ff;
+            border-radius: 15px;
+            border-left: 5px solid #667eea;
+        }
+
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 0.95em;
+        }
+
+        textarea, input[type="number"], select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e7ff;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s;
+            font-family: 'Courier New', monospace;
+        }
+
+        textarea:focus, input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        textarea {
+            min-height: 150px;
+            resize: vertical;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-warning {
+            background: #ed8936;
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: #dd6b20;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: #48bb78;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #38a169;
+            transform: translateY(-2px);
+        }
+
+        .btn-info {
+            background: #4299e1;
+            color: white;
+        }
+
+        .btn-info:hover {
+            background: #3182ce;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #718096;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #4a5568;
+            transform: translateY(-2px);
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border-left: 4px solid #667eea;
+        }
+
+        .stat-card h3 {
+            color: #667eea;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-card .value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .stat-card .unit {
+            font-size: 0.9em;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 500px;
+            margin: 20px 0;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .chart-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .export-btn {
+            padding: 8px 16px;
+            font-size: 14px;
+            min-width: auto;
+            flex: none;
+        }
+
+        .alert {
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin: 15px 0;
+            display: none;
+        }
+
+        .alert-success {
+            background: #c6f6d5;
+            color: #22543d;
+            border-left: 4px solid #48bb78;
+        }
+
+        .alert-error {
+            background: #fed7d7;
+            color: #742a2a;
+            border-left: 4px solid #f56565;
+        }
+
+        .alert-info {
+            background: #bee3f8;
+            color: #2c5282;
+            border-left: 4px solid #4299e1;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        th {
+            background: #667eea;
+            color: white;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.85em;
+            letter-spacing: 0.5px;
+        }
+
+        tr:hover {
+            background: #f7fafc;
+        }
+
+        .prediction-section {
+            background: linear-gradient(135deg, #f0f4ff 0%, #e6f0ff 100%);
+            padding: 25px;
+            border-radius: 15px;
+            margin-top: 20px;
+            border: 2px solid #667eea;
+        }
+
+        .prediction-section h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        .prediction-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .prediction-card {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+            border-top: 3px solid #ed8936;
+        }
+
+        .prediction-card .label {
+            font-size: 0.85em;
+            color: #666;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .prediction-card .value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #ed8936;
+        }
+
+        .prediction-inputs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+            
+            .results-grid, .prediction-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .button-group {
+                flex-direction: column;
+            }
+            
+            button {
+                min-width: 100%;
+            }
+
+            .prediction-inputs {
+                grid-template-columns: 1fr;
+            }
+
+            .chart-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+        }
+
+        .tab-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e7ff;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+            min-width: auto;
+            flex: none;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab:hover {
+            color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .info-box {
+            background: #e6f7ff;
+            border-left: 4px solid #1890ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-size: 0.9em;
+            color: #004085;
+        }
+
+        .reranked-badge {
+            display: inline-block;
+            background: #fbbf24;
+            color: #78350f;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: bold;
+            margin-left: 8px;
+            text-transform: uppercase;
+        }
+
+        .existing-badge {
+            display: inline-block;
+            background: #48bb78;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: bold;
+            margin-left: 8px;
+        }
+
+        .predicted-badge {
+            display: inline-block;
+            background: #ed8936;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: bold;
+            margin-left: 8px;
+        }
+
+        .rank-change {
+            font-size: 0.85em;
+            color: #666;
+            font-style: italic;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .table-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Analyse Loi de Zipf - Gisements d'Or</h1>
+            <p>Analyse statistique avancée avec test de Kolmogorov-Smirnov et prédictions des gisements non découverts</p>
+            <div class="authors">
+                <strong>Auteurs:</strong> Didier Ouedraogo, PGeo | Koulou Danshoko, Geo
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- Section 1: Données -->
+            <div class="section">
+                <h2>📥 Données des Gisements</h2>
+                <div class="input-group">
+                    <label for="dataInput">Entrez les données (format: Nom, Taille en Oz) - L'analyse se met à jour automatiquement</label>
+                    <textarea id="dataInput" placeholder="Mine Muruntau,1500000
+Mine Grasberg,1200000
+Mine Olimpiada,1000000
+..."></textarea>
+                </div>
+                
+                <div class="input-group">
+                    <label for="separator">Séparateur de colonnes</label>
+                    <select id="separator">
+                        <option value=",">Virgule (,)</option>
+                        <option value=";">Point-virgule (;)</option>
+                        <option value="\t">Tabulation</option>
+                        <option value="|">Pipe (|)</option>
+                    </select>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-warning" onclick="clearAll()">🗑️ Effacer Tout</button>
+                </div>
+
+                <div id="alertBox" class="alert"></div>
+            </div>
+
+            <!-- Section 2: Résultats -->
+            <div id="resultsSection" style="display: none;">
+                <div class="section">
+                    <h2>📈 Résultats de l'Analyse</h2>
+                    
+                    <div class="tab-container">
+                        <button class="tab active" onclick="switchTab('stats')">Statistiques</button>
+                        <button class="tab" onclick="switchTab('graphs')">Graphiques</button>
+                        <button class="tab" onclick="switchTab('predictions')">Prédictions</button>
+                        <button class="tab" onclick="switchTab('table')">Tableau</button>
+                    </div>
+
+                    <!-- Tab: Statistiques -->
+                    <div id="statsTab" class="tab-content active">
+                        <div class="results-grid" id="statsGrid"></div>
+                    </div>
+
+                    <!-- Tab: Graphiques -->
+                    <div id="graphsTab" class="tab-content">
+                        <div class="chart-container">
+                            <div class="chart-header">
+                                <div class="chart-title">Loi de Zipf - Échelle Log-Log</div>
+                                <button class="btn-info export-btn" onclick="exportChart('zipfChart', 'graphique_zipf.png')">📥 PNG</button>
+                            </div>
+                            <canvas id="zipfChart"></canvas>
+                        </div>
+                        <div class="chart-container">
+                            <div class="chart-header">
+                                <div class="chart-title">Distribution des Gisements par Taille</div>
+                                <button class="btn-info export-btn" onclick="exportChart('distributionChart', 'distribution_gisements.png')">📥 PNG</button>
+                            </div>
+                            <canvas id="distributionChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Tab: Prédictions -->
+                    <div id="predictionsTab" class="tab-content">
+                        <div class="prediction-section">
+                            <h3>🔮 Prédiction des Gisements Non Découverts</h3>
+                            
+                            <div class="info-box">
+                                <strong>Mode de prédiction :</strong> Utilisez le modèle de Zipf pour prédire un nombre spécifique de gisements au-dessus d'un cutoff minimum. Les rangs seront automatiquement recalculés en intégrant les gisements prédits dans la distribution existante.
+                            </div>
+
+                            <div class="prediction-inputs">
+                                <div class="input-group">
+                                    <label for="predictCount">Nombre de gisements à prédire</label>
+                                    <input type="number" id="predictCount" value="3" min="1" max="50" step="1">
+                                </div>
+
+                                <div class="input-group">
+                                    <label for="cutoffValue">Cutoff minimum (Oz)</label>
+                                    <input type="number" id="cutoffValue" value="10000000" min="0" step="100000">
+                                </div>
+                            </div>
+
+                            <button class="btn-primary" onclick="generatePredictions()">🎯 Générer Prédictions avec Reclassement</button>
+
+                            <div id="predictionsResults" style="display: none;">
+                                <div class="prediction-grid" id="predictionCards"></div>
+                                
+                                <div class="chart-container" style="margin-top: 30px;">
+                                    <div class="chart-header">
+                                        <div class="chart-title">Distribution Reclassée - Échelle Log-Log</div>
+                                        <button class="btn-info export-btn" onclick="exportChart('combinedChart', 'distribution_reclassee_loglog.png')">📥 PNG</button>
+                                    </div>
+                                    <canvas id="combinedChart"></canvas>
+                                </div>
+
+                                <div class="chart-container" style="margin-top: 30px;">
+                                    <div class="chart-header">
+                                        <div class="chart-title">Distribution Reclassée - Histogramme</div>
+                                        <button class="btn-info export-btn" onclick="exportChart('rerankedDistributionChart', 'distribution_reclassee_histogramme.png')">📥 PNG</button>
+                                    </div>
+                                    <canvas id="rerankedDistributionChart"></canvas>
+                                </div>
+
+                                <div style="margin-top: 20px;">
+                                    <div class="table-header">
+                                        <h4 class="table-title">📊 Tableau Complet avec Nouveaux Rangs</h4>
+                                        <button class="btn-success export-btn" onclick="exportRerankedTableToCSV()">📥 CSV</button>
+                                    </div>
+                                    <div id="rerankedTable"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab: Tableau -->
+                    <div id="tableTab" class="tab-content">
+                        <div class="table-header">
+                            <h4 class="table-title">📋 Tableau des Données</h4>
+                            <button class="btn-success export-btn" onclick="exportMainTableToCSV()">📥 CSV</button>
+                        </div>
+                        <div id="dataTable"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let deposits = [];
+        let analysisResults = {};
+        let zipfChart = null;
+        let distributionChart = null;
+        let combinedChart = null;
+        let rerankedDistributionChart = null;
+        let parseTimer = null;
+        let rerankedDeposits = [];
+
+        // Charger les données exemple au démarrage
+        window.addEventListener('DOMContentLoaded', function() {
+            const exampleData = `Mine Muruntau,15000000
+Mine Grasberg,12000000
+Mine Olimpiada,10000000
+Mine Pueblo Viejo,9000000
+Mine Lihir,8500000
+Mine Goldstrike,8000000
+Mine Cortez,7500000
+Mine Yanacocha,7000000
+Mine Veladero,6500000
+Mine Boddington,6000000
+Mine Cadia,5500000
+Mine Detour Lake,5000000
+Mine Mponeng,4500000
+Mine Kibali,4000000
+Mine Loulo-Gounkoto,3800000
+Mine Tropicana,3500000
+Mine Fekola,3200000
+Mine Bulyanhulu,3000000
+Mine Kumtor,2800000
+Mine Geita,2500000`;
+            
+            document.getElementById('dataInput').value = exampleData;
+            analyzeData();
+        });
+
+        // Écouter les changements dans le textarea
+        document.getElementById('dataInput').addEventListener('input', function() {
+            clearTimeout(parseTimer);
+            parseTimer = setTimeout(analyzeData, 1000);
+        });
+
+        // Écouter les changements du séparateur
+        document.getElementById('separator').addEventListener('change', function() {
+            analyzeData();
+        });
+
+        function showAlert(message, type) {
+            const alertBox = document.getElementById('alertBox');
+            alertBox.className = `alert alert-${type}`;
+            alertBox.textContent = message;
+            alertBox.style.display = 'block';
+            setTimeout(() => {
+                alertBox.style.display = 'none';
+            }, 5000);
+        }
+
+        function switchTab(tabName) {
+            const tabs = document.querySelectorAll('.tab');
+            const contents = document.querySelectorAll('.tab-content');
+            
+            tabs.forEach(tab => tab.classList.remove('active'));
+            contents.forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName + 'Tab').classList.add('active');
+        }
+
+        function clearAll() {
+            document.getElementById('dataInput').value = '';
+            document.getElementById('resultsSection').style.display = 'none';
+            deposits = [];
+            analysisResults = {};
+            rerankedDeposits = [];
+            showAlert('Toutes les données ont été effacées.', 'info');
+        }
+
+        function parseData() {
+            const input = document.getElementById('dataInput').value.trim();
+            const separator = document.getElementById('separator').value;
+            
+            if (!input) {
+                return false;
+            }
+
+            const lines = input.split('\n').filter(line => line.trim());
+            deposits = [];
+
+            for (let line of lines) {
+                const parts = line.split(separator === '\\t' ? '\t' : separator);
+                if (parts.length >= 2) {
+                    const name = parts[0].trim();
+                    const size = parseFloat(parts[1].trim().replace(/,/g, ''));
+                    if (!isNaN(size) && size > 0) {
+                        deposits.push({ name, size });
+                    }
+                }
+            }
+
+            if (deposits.length < 3) {
+                return false;
+            }
+
+            deposits.sort((a, b) => b.size - a.size);
+            return true;
+        }
+
+        function analyzeData() {
+            if (!parseData()) {
+                document.getElementById('resultsSection').style.display = 'none';
+                return;
+            }
+
+            performAnalysis();
+            displayResults();
+            document.getElementById('resultsSection').style.display = 'block';
+        }
+
+        function performAnalysis() {
+            const n = deposits.length;
+            const ranks = deposits.map((_, i) => i + 1);
+            const sizes = deposits.map(d => d.size);
+            
+            // Log transformations
+            const logRanks = ranks.map(r => Math.log(r));
+            const logSizes = sizes.map(s => Math.log(s));
+            
+            // Régression linéaire
+            const regression = linearRegression(logRanks, logSizes);
+            const alpha = -regression.slope;
+            const C = Math.exp(regression.intercept);
+            
+            // R²
+            const rSquared = calculateRSquared(logRanks, logSizes, regression);
+            
+            // Test de Kolmogorov-Smirnov
+            const ksTest = kolmogorovSmirnovTest(sizes, alpha);
+            
+            // Statistiques descriptives
+            const stats = {
+                count: n,
+                mean: sizes.reduce((a, b) => a + b, 0) / n,
+                median: sizes[Math.floor(n / 2)],
+                min: Math.min(...sizes),
+                max: Math.max(...sizes),
+                total: sizes.reduce((a, b) => a + b, 0)
+            };
+
+            analysisResults = {
+                alpha,
+                C,
+                rSquared,
+                ksTest,
+                stats,
+                regression
+            };
+        }
+
+        function linearRegression(x, y) {
+            const n = x.length;
+            const sumX = x.reduce((a, b) => a + b, 0);
+            const sumY = y.reduce((a, b) => a + b, 0);
+            const sumXY = x.reduce((sum, xi, i) => sum + xi * y[i], 0);
+            const sumX2 = x.reduce((sum, xi) => sum + xi * xi, 0);
+            
+            const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+            const intercept = (sumY - slope * sumX) / n;
+            
+            return { slope, intercept };
+        }
+
+        function calculateRSquared(x, y, regression) {
+            const yMean = y.reduce((a, b) => a + b, 0) / y.length;
+            const ssTot = y.reduce((sum, yi) => sum + Math.pow(yi - yMean, 2), 0);
+            const ssRes = y.reduce((sum, yi, i) => {
+                const yPred = regression.slope * x[i] + regression.intercept;
+                return sum + Math.pow(yi - yPred, 2);
+            }, 0);
+            return 1 - (ssRes / ssTot);
+        }
+
+        function kolmogorovSmirnovTest(data, alpha) {
+            const n = data.length;
+            const sorted = [...data].sort((a, b) => b - a);
+            const xmin = sorted[n - 1];
+            
+            let maxDiff = 0;
+            for (let i = 0; i < n; i++) {
+                const empiricalCDF = (i + 1) / n;
+                const theoreticalCDF = 1 - Math.pow(sorted[i] / xmin, -alpha);
+                const diff = Math.abs(empiricalCDF - theoreticalCDF);
+                maxDiff = Math.max(maxDiff, diff);
+            }
+            
+            const criticalValue = 1.36 / Math.sqrt(n);
+            
+            return {
+                statistic: maxDiff,
+                criticalValue,
+                pValue: Math.exp(-2 * n * maxDiff * maxDiff),
+                accept: maxDiff < criticalValue
+            };
+        }
+
+        function displayResults() {
+            displayStats();
+            displayCharts();
+            displayTable();
+        }
+
+        function displayStats() {
+            const { alpha, C, rSquared, ksTest, stats } = analysisResults;
+            
+            const statsHTML = `
+                <div class="stat-card">
+                    <h3>Exposant α</h3>
+                    <div class="value">${alpha.toFixed(4)}</div>
+                    <div class="unit">Loi de Zipf</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Coefficient R²</h3>
+                    <div class="value">${rSquared.toFixed(4)}</div>
+                    <div class="unit">Qualité d'ajustement</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Test KS</h3>
+                    <div class="value">${ksTest.accept ? '✓ Accepté' : '✗ Rejeté'}</div>
+                    <div class="unit">p = ${ksTest.pValue.toFixed(4)}</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Nombre de Gisements</h3>
+                    <div class="value">${stats.count}</div>
+                    <div class="unit">Échantillons</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Taille Maximale</h3>
+                    <div class="value">${(stats.max / 1e6).toFixed(2)}</div>
+                    <div class="unit">M Oz</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Taille Moyenne</h3>
+                    <div class="value">${(stats.mean / 1e6).toFixed(2)}</div>
+                    <div class="unit">M Oz</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Ressources Totales</h3>
+                    <div class="value">${(stats.total / 1e6).toFixed(2)}</div>
+                    <div class="unit">M Oz</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Constante C</h3>
+                    <div class="value">${(C / 1e6).toFixed(2)}</div>
+                    <div class="unit">M Oz</div>
+                </div>
+            `;
+            
+            document.getElementById('statsGrid').innerHTML = statsHTML;
+        }
+
+        function displayCharts() {
+            displayZipfChart();
+            displayDistributionChart();
+        }
+
+        function displayZipfChart() {
+            const ctx = document.getElementById('zipfChart');
+            if (!ctx) return;
+            
+            if (zipfChart) {
+                zipfChart.destroy();
+            }
+            
+            const ranks = deposits.map((_, i) => i + 1);
+            const sizes = deposits.map(d => d.size);
+            const { alpha, C } = analysisResults;
+            const predicted = ranks.map(r => C / Math.pow(r, alpha));
+            
+            zipfChart = new Chart(ctx, {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: 'Données Observées',
+                        data: ranks.map((r, i) => ({ x: r, y: sizes[i] })),
+                        backgroundColor: 'rgba(102, 126, 234, 0.6)',
+                        borderColor: 'rgba(102, 126, 234, 1)',
+                        pointRadius: 6,
+                        pointHoverRadius: 8
+                    }, {
+                        label: 'Modèle de Zipf',
+                        data: ranks.map((r, i) => ({ x: r, y: predicted[i] })),
+                        type: 'line',
+                        borderColor: 'rgba(237, 100, 166, 1)',
+                        backgroundColor: 'rgba(237, 100, 166, 0.1)',
+                        borderWidth: 3,
+                        pointRadius: 0,
+                        borderDash: [5, 5]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: false
+                        },
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        x: {
+                            type: 'logarithmic',
+                            title: {
+                                display: true,
+                                text: 'Rang (log)',
+                                font: { size: 14, weight: 'bold' }
+                            },
+                            grid: { color: 'rgba(0, 0, 0, 0.1)' }
+                        },
+                        y: {
+                            type: 'logarithmic',
+                            title: {
+                                display: true,
+                                text: 'Taille (Oz, log)',
+                                font: { size: 14, weight: 'bold' }
+                            },
+                            grid: { color: 'rgba(0, 0, 0, 0.1)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function displayDistributionChart() {
+            const ctx = document.getElementById('distributionChart');
+            if (!ctx) return;
+            
+            if (distributionChart) {
+                distributionChart.destroy();
+            }
+            
+            distributionChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: deposits.map(d => d.name),
+                    datasets: [{
+                        label: 'Taille des Gisements (M Oz)',
+                        data: deposits.map(d => d.size / 1e6),
+                        backgroundColor: deposits.map((_, i) => 
+                            `hsla(${250 - i * 10}, 70%, 60%, 0.7)`
+                        ),
+                        borderColor: deposits.map((_, i) => 
+                            `hsla(${250 - i * 10}, 70%, 50%, 1)`
+                        ),
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: false
+                        },
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: {
+                            ticks: {
+                                maxRotation: 90,
+                                minRotation: 45,
+                                font: { size: 10 }
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Taille (M Oz)',
+                                font: { size: 14, weight: 'bold' }
+                            },
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function displayTable() {
+            const tableHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Rang</th>
+                            <th>Nom du Gisement</th>
+                            <th>Taille (Oz)</th>
+                            <th>Taille (M Oz)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${deposits.map((d, i) => `
+                            <tr>
+                                <td>${i + 1}</td>
+                                <td>${d.name}</td>
+                                <td>${d.size.toLocaleString()}</td>
+                                <td>${(d.size / 1e6).toFixed(2)}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+            document.getElementById('dataTable').innerHTML = tableHTML;
+        }
+
+        function generatePredictions() {
+            const cutoff = parseFloat(document.getElementById('cutoffValue').value);
+            const predictCount = parseInt(document.getElementById('predictCount').value);
+            
+            if (!cutoff || cutoff <= 0) {
+                showAlert('Veuillez entrer un cutoff valide.', 'error');
+                return;
+            }
+
+            if (!predictCount || predictCount <= 0) {
+                showAlert('Veuillez entrer un nombre de prédictions valide.', 'error');
+                return;
+            }
+
+            const { alpha, C } = analysisResults;
+            
+            // Générer les gisements prédits
+            const predictedDeposits = [];
+            let currentRank = 1;
+            let generatedCount = 0;
+            
+            // Générer jusqu'à obtenir le nombre demandé de gisements au-dessus du cutoff
+            while (generatedCount < predictCount && currentRank < 10000) {
+                const size = C / Math.pow(currentRank, alpha);
+                
+                if (size >= cutoff) {
+                    predictedDeposits.push({
+                        name: `Prédit ${generatedCount + 1}`,
+                        size: size,
+                        type: 'predicted',
+                        originalRank: currentRank
+                    });
+                    generatedCount++;
+                }
+                
+                currentRank++;
+            }
+
+            if (generatedCount < predictCount) {
+                showAlert('Impossible de trouver assez de gisements au-dessus du cutoff avec ce modèle.', 'error');
+                return;
+            }
+
+            // Combiner les gisements existants et prédits
+            rerankedDeposits = [
+                ...deposits.map(d => ({
+                    ...d,
+                    type: 'existing',
+                    originalRank: deposits.indexOf(d) + 1
+                })),
+                ...predictedDeposits
+            ];
+
+            // Trier par taille décroissante et assigner les nouveaux rangs
+            rerankedDeposits.sort((a, b) => b.size - a.size);
+            rerankedDeposits.forEach((d, i) => {
+                d.newRank = i + 1;
+            });
+
+            // Calculer les statistiques
+            const predictedResources = predictedDeposits.reduce((sum, d) => sum + d.size, 0);
+            const existingAboveCutoff = deposits.filter(d => d.size >= cutoff);
+            const existingResources = existingAboveCutoff.reduce((sum, d) => sum + d.size, 0);
+            const totalResources = existingResources + predictedResources;
+
+            // Afficher les résultats
+            displayPredictionCards(predictedDeposits.length, predictedResources, existingAboveCutoff.length, totalResources, cutoff);
+            displayCombinedChart(cutoff, predictedDeposits);
+            displayRerankedDistributionChart(cutoff);
+            displayRerankedTable(cutoff);
+            
+            document.getElementById('predictionsResults').style.display = 'block';
+            showAlert(`${predictedDeposits.length} gisements prédits. Distribution reclassée avec nouveaux rangs.`, 'success');
+        }
+
+        function displayPredictionCards(count, resources, existingCount, totalResources, cutoff) {
+            const cardsHTML = `
+                <div class="prediction-card">
+                    <div class="label">Gisements Existants ≥ Cutoff</div>
+                    <div class="value">${existingCount}</div>
+                </div>
+                <div class="prediction-card">
+                    <div class="label">Gisements Prédits</div>
+                    <div class="value">${count}</div>
+                </div>
+                <div class="prediction-card">
+                    <div class="label">Total Gisements ≥ Cutoff</div>
+                    <div class="value">${existingCount + count}</div>
+                </div>
+                <div class="prediction-card">
+                    <div class="label">Ressources Prédites</div>
+                    <div class="value">${(resources / 1e6).toFixed(2)}</div>
+                    <div style="font-size: 0.8em; color: #666; margin-top: 5px;">M Oz</div>
+                </div>
+                <div class="prediction-card">
+                    <div class="label">Ressources Totales ≥ Cutoff</div>
+                    <div class="value">${(totalResources / 1e6).toFixed(2)}</div>
+                    <div style="font-size: 0.8em; color: #666; margin-top: 5px;">M Oz</div>
+                </div>
+                <div class="prediction-card">
+                    <div class="label">Taille Moyenne Prédite</div>
+                    <div class="value">${(resources / count / 1e6).toFixed(2)}</div>
+                    <div style="font-size: 0.8em; color: #666; margin-top: 5px;">M Oz</div>
+                </div>
+            `;
+            document.getElementById('predictionCards').innerHTML = cardsHTML;
+        }
+
+        function displayCombinedChart(cutoff, predictedDeposits) {
+            const ctx = document.getElementById('combinedChart');
+            if (!ctx) return;
+            
+            if (combinedChart) {
+                combinedChart.destroy();
+            }
+
+            const maxRank = Math.max(...rerankedDeposits.map(d => d.newRank));
+            const { alpha, C } = analysisResults;
+            
+            // Générer la courbe du modèle de Zipf
+            const zipfLine = [];
+            for (let r = 1; r <= maxRank; r++) {
+                zipfLine.push({
+                    x: r,
+                    y: C / Math.pow(r, alpha)
+                });
+            }
+
+            combinedChart = new Chart(ctx, {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: 'Gisements Existants',
+                        data: rerankedDeposits.filter(d => d.type === 'existing').map(d => ({
+                            x: d.newRank,
+                            y: d.size
+                        })),
+                        backgroundColor: 'rgba(72, 187, 120, 0.7)',
+                        borderColor: 'rgba(72, 187, 120, 1)',
+                        pointRadius: 8,
+                        pointHoverRadius: 10
+                    }, {
+                        label: 'Gisements Prédits',
+                        data: rerankedDeposits.filter(d => d.type === 'predicted').map(d => ({
+                            x: d.newRank,
+                            y: d.size
+                        })),
+                        backgroundColor: 'rgba(237, 137, 54, 0.7)',
+                        borderColor: 'rgba(237, 137, 54, 1)',
+                        pointRadius: 8,
+                        pointHoverRadius: 10,
+                        pointStyle: 'triangle'
+                    }, {
+                        label: 'Modèle de Zipf',
+                        data: zipfLine,
+                        type: 'line',
+                        borderColor: 'rgba(237, 100, 166, 1)',
+                        backgroundColor: 'rgba(237, 100, 166, 0.1)',
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        borderDash: [5, 5]
+                    }, {
+                        label: `Cutoff (${(cutoff/1e6).toFixed(2)} M Oz)`,
+                        data: [
+                            { x: 1, y: cutoff },
+                            { x: maxRank, y: cutoff }
+                        ],
+                        type: 'line',
+                        borderColor: 'rgba(245, 101, 101, 1)',
+                        borderWidth: 2,
+                        borderDash: [10, 5],
+                        pointRadius: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: false
+                        },
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const deposit = rerankedDeposits.find(d => 
+                                        d.newRank === context.parsed.x
+                                    );
+                                    if (deposit) {
+                                        return `${deposit.name}: ${(deposit.size/1e6).toFixed(2)} M Oz (Nouveau rang ${deposit.newRank})`;
+                                    }
+                                    return `Rang ${context.parsed.x}: ${(context.parsed.y/1e6).toFixed(2)} M Oz`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            type: 'logarithmic',
+                            title: {
+                                display: true,
+                                text: 'Nouveau Rang (log)',
+                                font: { size: 14, weight: 'bold' }
+                            }
+                        },
+                        y: {
+                            type: 'logarithmic',
+                            title: {
+                                display: true,
+                                text: 'Taille (Oz, log)',
+                                font: { size: 14, weight: 'bold' }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function displayRerankedDistributionChart(cutoff) {
+            const ctx = document.getElementById('rerankedDistributionChart');
+            if (!ctx) return;
+            
+            if (rerankedDistributionChart) {
+                rerankedDistributionChart.destroy();
+            }
+
+            rerankedDistributionChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: rerankedDeposits.map(d => d.name),
+                    datasets: [{
+                        label: 'Taille des Gisements (M Oz)',
+                        data: rerankedDeposits.map(d => d.size / 1e6),
+                        backgroundColor: rerankedDeposits.map(d => 
+                            d.type === 'existing' 
+                                ? 'rgba(72, 187, 120, 0.7)' 
+                                : 'rgba(237, 137, 54, 0.7)'
+                        ),
+                        borderColor: rerankedDeposits.map(d => 
+                            d.type === 'existing' 
+                                ? 'rgba(72, 187, 120, 1)' 
+                                : 'rgba(237, 137, 54, 1)'
+                        ),
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: false
+                        },
+                        legend: {
+                            display: true,
+                            labels: {
+                                generateLabels: function() {
+                                    return [
+                                        {
+                                            text: 'Gisements Existants',
+                                            fillStyle: 'rgba(72, 187, 120, 0.7)',
+                                            strokeStyle: 'rgba(72, 187, 120, 1)',
+                                            lineWidth: 2
+                                        },
+                                        {
+                                            text: 'Gisements Prédits',
+                                            fillStyle: 'rgba(237, 137, 54, 0.7)',
+                                            strokeStyle: 'rgba(237, 137, 54, 1)',
+                                            lineWidth: 2
+                                        }
+                                    ];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: {
+                                maxRotation: 90,
+                                minRotation: 45,
+                                font: { size: 9 }
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Taille (M Oz)',
+                                font: { size: 14, weight: 'bold' }
+                            },
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function displayRerankedTable(cutoff) {
+            const tableHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nouveau Rang</th>
+                            <th>Type</th>
+                            <th>Nom</th>
+                            <th>Taille (M Oz)</th>
+                            <th>Rang Original</th>
+                            <th>Changement</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rerankedDeposits.map(d => {
+                            const rankChange = d.type === 'existing' ? d.originalRank - d.newRank : 'N/A';
+                            const bgColor = d.type === 'existing' 
+                                ? 'rgba(72, 187, 120, 0.1)' 
+                                : 'rgba(237, 137, 54, 0.1)';
+                            
+                            return `
+                            <tr style="background-color: ${bgColor};">
+                                <td><strong>${d.newRank}</strong></td>
+                                <td>
+                                    ${d.type === 'existing' 
+                                        ? '<span class="existing-badge">Existant</span>' 
+                                        : '<span class="predicted-badge">Prédit</span>'}
+                                </td>
+                                <td>${d.name}</td>
+                                <td>${(d.size / 1e6).toFixed(2)}</td>
+                                <td>${d.originalRank}</td>
+                                <td>
+                                    ${d.type === 'existing' 
+                                        ? (rankChange === 0 
+                                            ? '=' 
+                                            : rankChange > 0 
+                                                ? `<span style="color: #48bb78;">▲ ${rankChange}</span>` 
+                                                : `<span style="color: #f56565;">▼ ${Math.abs(rankChange)}</span>`)
+                                        : '<span style="color: #ed8936;">Nouveau</span>'}
+                                </td>
+                            </tr>
+                        `}).join('')}
+                    </tbody>
+                </table>
+            `;
+            document.getElementById('rerankedTable').innerHTML = tableHTML;
+        }
+
+        // ========== FONCTIONS D'EXPORT ==========
+
+        // Export graphique en PNG
+        function exportChart(chartId, filename) {
+            const canvas = document.getElementById(chartId);
+            if (!canvas) {
+                showAlert('Graphique non trouvé', 'error');
+                return;
+            }
+
+            // Créer un lien de téléchargement
+            const url = canvas.toDataURL('image/png');
+            const link = document.createElement('a');
+            link.download = filename;
+            link.href = url;
+            link.click();
+            
+            showAlert(`Graphique exporté: ${filename}`, 'success');
+        }
+
+        // Export tableau principal en CSV
+        function exportMainTableToCSV() {
+            if (deposits.length === 0) {
+                showAlert('Aucune donnée à exporter', 'error');
+                return;
+            }
+
+            let csv = 'Rang,Nom du Gisement,Taille (Oz),Taille (M Oz)\n';
+            
+            deposits.forEach((d, i) => {
+                csv += `${i + 1},"${d.name}",${d.size},${(d.size / 1e6).toFixed(2)}\n`;
+            });
+
+            downloadCSV(csv, 'donnees_gisements.csv');
+            showAlert('Tableau exporté en CSV', 'success');
+        }
+
+        // Export tableau reclassé en CSV
+        function exportRerankedTableToCSV() {
+            if (rerankedDeposits.length === 0) {
+                showAlert('Aucune donnée de prédiction à exporter', 'error');
+                return;
+            }
+
+            let csv = 'Nouveau Rang,Type,Nom,Taille (Oz),Taille (M Oz),Rang Original,Changement\n';
+            
+            rerankedDeposits.forEach(d => {
+                const rankChange = d.type === 'existing' ? d.originalRank - d.newRank : 'N/A';
+                const changeStr = d.type === 'existing' 
+                    ? (rankChange === 0 ? '=' : rankChange > 0 ? `+${rankChange}` : rankChange.toString())
+                    : 'Nouveau';
+                
+                csv += `${d.newRank},"${d.type === 'existing' ? 'Existant' : 'Prédit'}","${d.name}",${d.size},${(d.size / 1e6).toFixed(2)},${d.originalRank},${changeStr}\n`;
+            });
+
+            downloadCSV(csv, 'distribution_reclassee.csv');
+            showAlert('Tableau reclassé exporté en CSV', 'success');
+        }
+
+        // Fonction utilitaire pour télécharger un fichier CSV
+        function downloadCSV(csvContent, filename) {
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            
+            if (navigator.msSaveBlob) { // IE 10+
+                navigator.msSaveBlob(blob, filename);
+            } else {
+                const url = URL.createObjectURL(blob);
+                link.href = url;
+                link.download = filename;
+                link.style.display = 'none';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+            }
+        }
+    </script>
+</body>
+</html>
